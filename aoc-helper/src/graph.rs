@@ -17,6 +17,56 @@ where T: std::hash::Hash + Default + Eq + Clone
         Graph::default()
     }
 
+    pub fn remove_edge(&mut self, a: &T, b: &T) -> bool {
+        let removed = self
+            .adj_list
+            .get_mut(a)
+            .map_or(false, |neighbors| neighbors.remove(b));
+
+        if !removed {
+            return false;
+        }
+
+        if let Some(deg) = self.out_degree.get_mut(a) {
+            *deg -= 1;
+        }
+        if let Some(deg) = self.in_degree.get_mut(b) {
+            *deg -= 1;
+        }
+        self.adj_matrix.remove(&(a.clone(), b.clone()));
+
+        true
+    }
+
+    pub fn remove_vertex(&mut self, v: &T) -> bool {
+        if !self.vertices.remove(v) {
+            return false;
+        }
+
+        self.in_degree.remove(v);
+        self.out_degree.remove(v);
+
+        if let Some(outgoing) = self.adj_list.remove(v) {
+            for neighbor in outgoing {
+                if let Some(deg) = self.in_degree.get_mut(&neighbor) {
+                    *deg -= 1;
+                }
+                self.adj_matrix.remove(&(v.clone(), neighbor));
+            }
+        }
+
+        for (u, neighbors) in self.adj_list.iter_mut() {
+            if neighbors.remove(v) {
+                if let Some(deg) = self.out_degree.get_mut(u) {
+                    *deg -= 1;
+                }
+                self.adj_matrix.remove(&(u.clone(), v.clone()));
+            }
+        }
+
+        true
+    }
+
     pub fn add_edge(&mut self, a: T, b: T) -> bool {
         self.vertices.insert(a.clone());
         self.vertices.insert(b.clone());
