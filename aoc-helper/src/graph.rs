@@ -67,6 +67,9 @@ where T: std::hash::Hash + Default + Eq + Clone
         true
     }
 
+    pub fn add_biedge(&mut self, a: T, b: T) -> bool {
+        self.add_edge(a.clone(), b.clone()) || self.add_edge(b, a)
+    }
     pub fn add_edge(&mut self, a: T, b: T) -> bool {
         self.vertices.insert(a.clone());
         self.vertices.insert(b.clone());
