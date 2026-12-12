@@ -95,7 +95,7 @@ impl DirectionWithDiag {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Sequence, Debug, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Sequence, Debug, Hash, PartialOrd, Ord)]
 pub enum Direction {
     Up,
     Right,

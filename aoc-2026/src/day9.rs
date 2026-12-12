@@ -9,15 +9,7 @@ fn parse(inp: &str) -> Grid<char> {
             if *ch != '.' {
                 return None;
             }
-            let must = Direction::iter().filter(|dir| {
-                if let Some((r1, c1)) = g.coord_with_dir(r, c, *dir) {
-                    let ch = *g.get(r1, c1);
-                    if let Some(t) = Trace::from_ch(ch) {
-                        return t.dirs().iter().any(|&dir2| dir.opp() == dir2)
-                    }
-                }
-                false
-            }).collect::<Vec<_>>();
+            let must = get_must(&g, r, c);
             let f = if must.len() == 2 {
                 vec![Trace::from_dirs(must)]
             } else {
@@ -131,7 +123,40 @@ fn part1(g: &Grid<char>) -> u64 {
     cost(g)
 }
 
-fn dfs(g: &mut Grid<char>, vis: &mut Vec<Vec<bool>>, r: usize, c: usize, fr: usize, fc: usize, cnt: usize) -> bool{
+fn get_must(g: &Grid<char>, r: usize, c: usize) -> Vec<Direction> {
+    Direction::iter().filter(|dir| {
+        if let Some((r1, c1)) = g.coord_with_dir(r, c, *dir) {
+            let ch = *g.get(r1, c1);
+            if let Some(t) = Trace::from_ch(ch) {
+                return t.dirs().iter().any(|&dir2| dir.opp() == dir2)
+            }
+        }
+        false
+    }).collect::<Vec<_>>()
+}
+fn get_cango(g: &Grid<char>, r: usize, c: usize) -> Vec<Direction> {
+    Direction::iter().filter(|dir| {
+        if let Some((r1, c1)) = g.coord_with_dir(r, c, *dir) {
+            let ch = *g.get(r1, c1);
+            if ch == '.' {
+                return true;
+            } else if let Some(t) = Trace::from_ch(ch) {
+                return t.dirs().iter().any(|&dir2| dir.opp() == dir2);
+            }
+        }
+        false
+    }).collect::<Vec<_>>()
+}
+fn allow(g: &Grid<char>, r: usize, c: usize) -> bool {
+    !g.reachables(r, c, Direction::iter())
+        .filter(|&(r, c)| {
+            *g.get(r, c) == '.'
+        })
+        .any(|(r, c)| {
+            get_must(g, r, c).len() >= 3 || get_cango(g, r, c).len() < 2
+        })
+}
+fn dfs(g: &mut Grid<char>, vis: &mut Vec<Vec<bool>>, r: usize, c: usize, fr: usize, fc: usize, cnt: usize) -> bool {
     if cnt == 1 {
         return true;
     }
@@ -149,15 +174,7 @@ fn dfs(g: &mut Grid<char>, vis: &mut Vec<Vec<bool>>, r: usize, c: usize, fr: usi
         return dfs(g, vis, nr, nc, r, c, cnt - 1);
     }
 
-    let must = Direction::iter().filter(|dir| {
-        if let Some((r1, c1)) = g.coord_with_dir(r, c, *dir) {
-            let ch = *g.get(r1, c1);
-            if let Some(t) = Trace::from_ch(ch) {
-                return t.dirs().iter().any(|&dir2| dir.opp() == dir2)
-            }
-        }
-        false
-    }).collect::<Vec<_>>();
+    let must = get_must(g, r, c);
     if must.len() == 3 {
         return false;
     }
@@ -198,7 +215,7 @@ fn dfs(g: &mut Grid<char>, vis: &mut Vec<Vec<bool>>, r: usize, c: usize, fr: usi
             vis[nr][nc] = true;
 
             g.set(r, c, t.to_char());
-            if dfs(g, vis, nr, nc, r, c, cnt - 1) {
+            if allow(g, r, c) && dfs(g, vis, nr, nc, r, c, cnt - 1) {
                 return true;
             }
             g.set(r, c, '.');
@@ -215,6 +232,7 @@ fn part2(g: &Grid<char>) -> u64 {
     let (rr, cc) = g.dimensions();
     let mut vis = vec![vec![false; cc]; rr];
     let cnt = g.iter().filter(|(_, ch)| **ch != '#').count();
+
     dfs(&mut g, &mut vis, 0, 0, 0, 0, cnt);
     g.print();
     cost(&g)
